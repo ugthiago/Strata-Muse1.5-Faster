@@ -1,0 +1,13 @@
+{"stage": "suite_start", "mode": "batch1", "idle_vram_gb": 3.429}
+{"stage": "start", "name": "b0-v28-current", "draft_k": 4, "chunk": 512, "kv_init": 32768, "host_sel": 1, "suffix": 0, "fast_exp2": false, "idle_vram_gb": 3.429}
+{"stage": "ready", "name": "b0-v28-current", "load_s": 25.0}
+{"stage": "hermes_result", "name": "b0-v28-current", "task": "hermes_prose", "exit_code": 0, "wall_s": 144.34, "valid": true, "prompt_tokens": 22881, "reused": 0, "new_prompt_tokens": 22881, "prompt_ms": 26391.0, "cold_pp_tps": 867.0, "output_tokens": 3492, "decode_tok_s": 33.8, "ttft_s": 29.356, "drafts_accepted": 1890, "drafts_offered": 6408, "accept_pct": 29.5, "finish": "stop"}
+{"stage": "hermes_result", "name": "b0-v28-current", "task": "hermes_code", "exit_code": 0, "wall_s": 222.47, "valid": true, "prompt_tokens": 22861, "reused": 0, "new_prompt_tokens": 22861, "prompt_ms": 26650.7, "cold_pp_tps": 857.8, "output_tokens": 9717, "decode_tok_s": 52.4, "ttft_s": 26.747, "drafts_accepted": 6878, "drafts_offered": 11352, "accept_pct": 60.6, "finish": "stop"}
+{"stage": "done", "name": "b0-v28-current"}
+{"stage": "start", "name": "b1-off94-match", "draft_k": 4, "chunk": 512, "kv_init": 32768, "host_sel": 1, "suffix": 0, "fast_exp2": false, "idle_vram_gb": 3.094}
+{"stage": "ready", "name": "b1-off94-match", "load_s": 13.84}
+{"stage": "hermes_result", "name": "b1-off94-match", "task": "hermes_prose", "exit_code": 0, "wall_s": 134.75, "valid": true, "prompt_tokens": 22881, "reused": 0, "new_prompt_tokens": 22881, "prompt_ms": 26403.7, "cold_pp_tps": 866.6, "output_tokens": 3492, "decode_tok_s": 37.2, "ttft_s": 29.23, "drafts_accepted": 1890, "drafts_offered": 6408, "accept_pct": 29.5, "finish": "stop"}
+{"stage": "hermes_result", "name": "b1-off94-match", "task": "hermes_code", "exit_code": 0, "wall_s": 204.62, "valid": true, "prompt_tokens": 22861, "reused": 0, "new_prompt_tokens": 22861, "prompt_ms": 26649.0, "cold_pp_tps": 857.9, "output_tokens": 9717, "decode_tok_s": 57.6, "ttft_s": 26.653, "drafts_accepted": 6878, "drafts_offered": 11352, "accept_pct": 60.6, "finish": "stop"}
+{"stage": "done", "name": "b1-off94-match"}
+{"stage": "start", "name": "b2-off94-k7-graph", "draft_k": 7, "chunk": 1024, "kv_init": 8192, "host_sel": 1, "suffix": 1, "fast_exp2": true, "idle_vram_gb": 3.055}
+{"stage": "ready", "name": "b2-off94-k7-graph", "load_s": 13.34}

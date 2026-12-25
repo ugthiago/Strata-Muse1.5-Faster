@@ -1,0 +1,16 @@
+[
+  {
+    "trace": "p1_trace.bin",
+    "rounds": 1164,
+    "generated_tokens": 3358,
+    "original_accepted_mean": 1.8848797250859106,
+    "sha256_original": "6a1092843a41ded664cd51ec3904ce769911315d0d1fc58d609b47c9efd99b43"
+  },
+  {
+    "trace": "p2_trace.bin",
+    "rounds": 1108,
+    "generated_tokens": 3344,
+    "original_accepted_mean": 2.017148014440433,
+    "sha256_original": "dc181396e38c568285685977b6b099d472a0c0361dc750364e650148640b8a56"
+  }
+]

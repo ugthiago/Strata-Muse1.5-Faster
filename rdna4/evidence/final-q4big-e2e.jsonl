@@ -1,0 +1,8 @@
+{"stage": "e2e_start", "idle_vram_gb": 2.549}
+{"stage": "q4big_ready", "load_proxy_s": 1.03}
+{"stage": "hermes_e2e", "tag": "p1-cold", "rc": 0, "wall_s": 84.03, "valid": true, "out_chars": 21862, "prompt_tokens": null, "reused": null, "prompt_ms": null, "output_tokens": null, "decode_tok_s": null, "ttft_s": null, "finish": null}
+{"stage": "hermes_e2e", "tag": "p2-cold", "rc": 0, "wall_s": 70.48, "valid": true, "out_chars": 23262, "prompt_tokens": null, "reused": null, "prompt_ms": null, "output_tokens": null, "decode_tok_s": null, "ttft_s": null, "finish": null}
+{"stage": "hermes_e2e", "tag": "p1-ram-restore", "rc": 0, "wall_s": 69.59, "valid": true, "out_chars": 21861, "prompt_tokens": null, "reused": null, "prompt_ms": null, "output_tokens": null, "decode_tok_s": null, "ttft_s": null, "finish": null}
+{"stage": "long_ctx_48k", "wall_s": 47.75, "prompt_tokens": 48720, "prompt_ms": 0.0, "cold_pp_tps": null, "output_tokens": null, "decode_tok_s": null, "ttft_s": null, "finish": null, "out_chars": 0, "valid": false}
+{"stage": "engine_log_summary", "wddm_guard": false}
+{"stage": "e2e_complete", "port_8197_free": true, "port_8090_free": true}

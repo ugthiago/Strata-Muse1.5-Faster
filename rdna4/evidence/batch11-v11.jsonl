@@ -1,0 +1,18 @@
+{"stage": "suite_start", "mode": "batch11", "idle_vram_gb": 2.58}
+{"stage": "start", "name": "b11-v11-nw4-h5", "draft_k": 7, "chunk": 2048, "kv_init": 24576, "host_sel": 1, "suffix": 0, "fast_exp2": true, "idle_vram_gb": 2.58}
+{"stage": "ready", "name": "b11-v11-nw4-h5", "load_s": 13.36}
+{"stage": "hermes_result", "name": "b11-v11-nw4-h5", "task": "hermes_prose", "exit_code": 0, "wall_s": 76.91, "valid": true, "prompt_tokens": 22881, "reused": 0, "new_prompt_tokens": 22881, "prompt_ms": 18987.7, "cold_pp_tps": 1205.0, "output_tokens": 3810, "decode_tok_s": 82.4, "ttft_s": 18.992, "drafts_accepted": 2541, "drafts_offered": 19035, "accept_pct": 13.3, "finish": "stop"}
+{"stage": "hermes_result", "name": "b11-v11-nw4-h5", "task": "hermes_prose2", "exit_code": 0, "wall_s": 70.42, "valid": true, "prompt_tokens": 22854, "reused": 0, "new_prompt_tokens": 22854, "prompt_ms": 19175.8, "cold_pp_tps": 1191.8, "output_tokens": 3500, "decode_tok_s": 84.4, "ttft_s": 19.246, "drafts_accepted": 2364, "drafts_offered": 17040, "accept_pct": 13.9, "finish": "stop"}
+{"stage": "hermes_result", "name": "b11-v11-nw4-h5", "task": "hermes_code", "exit_code": 0, "wall_s": 89.08, "valid": true, "prompt_tokens": 22861, "reused": 0, "new_prompt_tokens": 22861, "prompt_ms": 19222.9, "cold_pp_tps": 1189.3, "output_tokens": 9129, "decode_tok_s": 150.4, "ttft_s": 19.301, "drafts_accepted": 7481, "drafts_offered": 24720, "accept_pct": 30.3, "finish": "stop"}
+{"stage": "done", "name": "b11-v11-nw4-h5"}
+{"stage": "start", "name": "b11-v11-nw4-h5-rep", "draft_k": 7, "chunk": 2048, "kv_init": 24576, "host_sel": 1, "suffix": 0, "fast_exp2": true, "idle_vram_gb": 2.559}
+{"stage": "ready", "name": "b11-v11-nw4-h5-rep", "load_s": 13.36}
+{"stage": "hermes_result", "name": "b11-v11-nw4-h5-rep", "task": "hermes_prose", "exit_code": 0, "wall_s": 74.91, "valid": true, "prompt_tokens": 22881, "reused": 0, "new_prompt_tokens": 22881, "prompt_ms": 19125.6, "cold_pp_tps": 1196.4, "output_tokens": 3810, "decode_tok_s": 82.1, "ttft_s": 19.13, "drafts_accepted": 2541, "drafts_offered": 19035, "accept_pct": 13.3, "finish": "stop"}
+{"stage": "hermes_result", "name": "b11-v11-nw4-h5-rep", "task": "hermes_prose2", "exit_code": 0, "wall_s": 71.81, "valid": true, "prompt_tokens": 22854, "reused": 0, "new_prompt_tokens": 22854, "prompt_ms": 19210.0, "cold_pp_tps": 1189.7, "output_tokens": 3500, "decode_tok_s": 84.2, "ttft_s": 19.279, "drafts_accepted": 2364, "drafts_offered": 17040, "accept_pct": 13.9, "finish": "stop"}
+{"stage": "done", "name": "b11-v11-nw4-h5-rep"}
+{"stage": "start", "name": "b11-v11-nw4-h7", "draft_k": 7, "chunk": 2048, "kv_init": 24576, "host_sel": 1, "suffix": 0, "fast_exp2": true, "idle_vram_gb": 2.559}
+{"stage": "ready", "name": "b11-v11-nw4-h7", "load_s": 13.36}
+{"stage": "hermes_result", "name": "b11-v11-nw4-h7", "task": "hermes_prose", "exit_code": 0, "wall_s": 70.31, "valid": true, "prompt_tokens": 22881, "reused": 0, "new_prompt_tokens": 22881, "prompt_ms": 19104.7, "cold_pp_tps": 1197.7, "output_tokens": 3440, "decode_tok_s": 82.3, "ttft_s": 19.109, "drafts_accepted": 2299, "drafts_offered": 17115, "accept_pct": 13.4, "finish": "stop"}
+{"stage": "hermes_result", "name": "b11-v11-nw4-h7", "task": "hermes_prose2", "exit_code": 0, "wall_s": 60.41, "valid": true, "prompt_tokens": 22854, "reused": 0, "new_prompt_tokens": 22854, "prompt_ms": 19162.6, "cold_pp_tps": 1192.6, "output_tokens": 2812, "decode_tok_s": 87.0, "ttft_s": 19.232, "drafts_accepted": 1930, "drafts_offered": 13230, "accept_pct": 14.6, "finish": "stop"}
+{"stage": "done", "name": "b11-v11-nw4-h7"}
+{"stage": "suite_complete", "mode": "batch11"}

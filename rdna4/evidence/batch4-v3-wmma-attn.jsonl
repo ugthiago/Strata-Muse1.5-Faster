@@ -1,0 +1,8 @@
+{"stage": "suite_start", "mode": "batch4", "idle_vram_gb": 3.076}
+{"stage": "start", "name": "v3-iq2xs-k7-wmma3-ch2048", "draft_k": 7, "chunk": 2048, "kv_init": 24576, "host_sel": 1, "suffix": 1, "fast_exp2": true, "idle_vram_gb": 3.076}
+{"stage": "ready", "name": "v3-iq2xs-k7-wmma3-ch2048", "load_s": 12.88}
+{"stage": "hermes_result", "name": "v3-iq2xs-k7-wmma3-ch2048", "task": "hermes_prose", "exit_code": 0, "wall_s": 108.64, "valid": true, "prompt_tokens": 22881, "reused": 0, "new_prompt_tokens": 22881, "prompt_ms": 18890.3, "cold_pp_tps": 1211.3, "output_tokens": 4068, "decode_tok_s": 54.6, "ttft_s": 21.64, "drafts_accepted": 2244, "drafts_offered": 13960, "accept_pct": 16.1, "finish": "stop"}
+{"stage": "hermes_result", "name": "v3-iq2xs-k7-wmma3-ch2048", "task": "hermes_code", "exit_code": 0, "wall_s": 194.41, "valid": true, "prompt_tokens": 22861, "reused": 0, "new_prompt_tokens": 22861, "prompt_ms": 19139.6, "cold_pp_tps": 1194.4, "output_tokens": 9751, "decode_tok_s": 58.6, "ttft_s": 19.224, "drafts_accepted": 7043, "drafts_offered": 38540, "accept_pct": 18.3, "finish": "stop"}
+{"stage": "done", "name": "v3-iq2xs-k7-wmma3-ch2048"}
+{"stage": "start", "name": "v3-iq2xs-k15-wmma3-ch2048", "draft_k": 15, "chunk": 2048, "kv_init": 24576, "host_sel": 1, "suffix": 1, "fast_exp2": true, "idle_vram_gb": 3.071}
+{"stage": "ready", "name": "v3-iq2xs-k15-wmma3-ch2048", "load_s": 13.34}

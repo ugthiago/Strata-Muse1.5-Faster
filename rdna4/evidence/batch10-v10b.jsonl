@@ -1,0 +1,8 @@
+{"stage": "suite_start", "mode": "batch10", "idle_vram_gb": 2.557}
+{"stage": "start", "name": "b10-v10b-qkv2", "draft_k": 7, "chunk": 2048, "kv_init": 24576, "host_sel": 1, "suffix": 0, "fast_exp2": true, "idle_vram_gb": 2.552}
+{"stage": "ready", "name": "b10-v10b-qkv2", "load_s": 13.33}
+{"stage": "hermes_result", "name": "b10-v10b-qkv2", "task": "hermes_prose", "exit_code": 0, "wall_s": 74.0, "valid": true, "prompt_tokens": 22881, "reused": 0, "new_prompt_tokens": 22881, "prompt_ms": 19054.6, "cold_pp_tps": 1200.8, "output_tokens": 3437, "decode_tok_s": 78.7, "ttft_s": 19.059, "drafts_accepted": 2270, "drafts_offered": 17505, "accept_pct": 13.0, "finish": "stop"}
+{"stage": "hermes_result", "name": "b10-v10b-qkv2", "task": "hermes_prose2", "exit_code": 0, "wall_s": 89.81, "valid": true, "prompt_tokens": 22854, "reused": 0, "new_prompt_tokens": 22854, "prompt_ms": 19187.0, "cold_pp_tps": 1191.1, "output_tokens": 4773, "decode_tok_s": 78.4, "ttft_s": 19.26, "drafts_accepted": 3151, "drafts_offered": 24330, "accept_pct": 13.0, "finish": "stop"}
+{"stage": "hermes_result", "name": "b10-v10b-qkv2", "task": "hermes_code", "exit_code": 0, "wall_s": 87.91, "valid": true, "prompt_tokens": 22861, "reused": 0, "new_prompt_tokens": 22861, "prompt_ms": 19202.2, "cold_pp_tps": 1190.5, "output_tokens": 8886, "decode_tok_s": 148.6, "ttft_s": 19.279, "drafts_accepted": 7307, "drafts_offered": 23685, "accept_pct": 30.9, "finish": "stop"}
+{"stage": "done", "name": "b10-v10b-qkv2"}
+{"stage": "suite_complete", "mode": "batch10"}
