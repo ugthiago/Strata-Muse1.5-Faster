@@ -8,7 +8,7 @@ Requirements: RX 9070 XT, contemporary AMD graphics driver, ROCm 10.2 SDK for Wi
 
 1. Download this fork's source ZIP (Code > Download ZIP), or clone it. The [matching prebuilt engine ZIP](rdna4/prebuilt/strata-glimmer-v17b-windows-gfx1201.zip) is included in the repository. Verify the [SHA-256 checksum](rdna4/prebuilt/SHA256SUMS.txt), then extract the archive into the checkout so `build-rdna4/strata-glimmer.exe` exists. Alternatively build from source below. Install ROCm from [AMD's official Windows documentation](https://rocm.docs.amd.com/projects/install-on-windows/en/latest/).
 2. In PowerShell from the checkout, create an isolated environment: `py -3.12 -m venv .venv` and ` .\.venv\Scripts\python.exe -m pip install -r terminal\requirements.txt`.
-3. Quick extract: `Expand-Archive rdna4\prebuilt\strata-glimmer-v17b-windows-gfx1201.zip -DestinationPath .` (use a fresh checkout; it contains the license and notices). Set `$sdk = 'C:\path\to\ROCm\sdk'` to your actual SDK path.
+3. Quick extract: `Expand-Archive rdna4\prebuilt\strata-glimmer-v17b-windows-gfx1201.zip -DestinationPath . -Force` in a fresh checkout (the archive includes identical upstream license and notices). Set `$sdk = 'C:\path\to\ROCm\sdk'` to your actual SDK path.
 4. Download and start (model + original DFlash-2 drafter, checksum verified on download):
 
 ```powershell
@@ -44,12 +44,13 @@ Two real Hermes prose tasks, RX 9070 XT 16 GB, i5-12400F, 64 GB RAM. These are r
 | IQ3_XXS | 81.6 | 88.4 | 85.0 tok/s |
 | IQ3_S | 53.7 | 58.3 | 56.0 tok/s |
 
-The integrated snapshot includes lazy elastic KV mapping, optional 8 GiB conversation RAM cache, fused mixed-quant FFN gate/up/SwiGLU/Q8 and QKVG, RDNA4 WMMA attention/quant paths, original DFlash-2 with fused draft operations, and tree-based greedy verification/compaction. It changes execution, **not the original drafter weights**. Quantization, context, driver, thermal limits, VRAM pressure and prompt mix affect performance. Longest verified context in this development sequence was around 49.5K tokens; 1M was configured only. Full independent quality/parity, source-to-binary reproducibility and clean-machine installer testing are pending.
+The integrated snapshot includes lazy elastic KV mapping, optional 8 GiB conversation RAM cache, fused mixed-quant FFN gate/up/SwiGLU/Q8 and QKVG, RDNA4 WMMA attention/quant paths, original DFlash-2 with fused draft operations, and tree-based greedy verification/compaction. It changes execution, **not the original drafter weights**. Quantization, context, driver, thermal limits, VRAM pressure and prompt mix affect performance. Longest verified context in this development sequence was around 49.5K tokens; 1M was configured only. The checked-in binary was extracted and its SHA-256, version, and header-only tokenizer export verified; the launcher passed file/config checks for all three quantizations without loading the GPU. Full independent quality/parity, source-to-binary reproducibility and clean-machine inference/installer testing are pending.
 
 See [profiles](rdna4/profiles), [sanitized evidence](rdna4/evidence), [workloads](rdna4/workloads.json), and the [upstream review issue](https://github.com/Niko1221/Strata/issues/11630). The separate [lazy KV draft PR](https://github.com/Niko1221/Strata/pull/11629) is intentionally much smaller. This fork's integrated research snapshot is not a merge-ready upstream PR.
 
 ## Attribution and licensing
 
 Original Strata by Niko1221 and contributors, MIT ([LICENSE](LICENSE)). Preserve upstream notices. Model and original drafter are downloaded separately from ISTA-DASLab's [model repository](https://huggingface.co/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF) and subject to their own terms. AMD runtime not redistributed here. No private conversations, raw token traces or model weights included.
+
 
 
