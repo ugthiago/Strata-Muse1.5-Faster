@@ -1,14 +1,20 @@
 # Strata Muse Glimmer 1.5 Faster — RDNA4 Windows research fork
 
-**Unofficial V17b community build** based on Strata v0.2.42 (`64056e7d70b1a39ab2a69bb5bb33896e881a7bfd`). Optimized for AMD Radeon RX 9070 XT (16 GB, gfx1201); original Strata license and credits retained. Research by **Dr. Thiago Costa Lucena**, implementation AI-assisted by **Gemini Neon**, packaging assisted by ChatGPT.
+**Unofficial V17b community build + cache-anchor preview** based on Strata v0.2.42 (`64056e7d70b1a39ab2a69bb5bb33896e881a7bfd`). Optimized for AMD Radeon RX 9070 XT (16 GB, gfx1201); original Strata license and credits retained. Research by **Dr. Thiago Costa Lucena**, implementation AI-assisted by **Gemini Neon**, packaging assisted by ChatGPT.
+
+## Cache-anchor preview (December 25, 2026)
+
+The updated RAM conversation cache retains up to eight snapshots in separate 4,096-token bands, with the same 8 GiB byte budget and physical-memory admission guard. A rollback can restore an older intact sliding-window KV checkpoint if its token prefix matches. This does not guarantee hits for arbitrary history edits or contexts too large for the cache budget.
+
+The active V11 backport passed a real RX 9070 XT test: rewind from 24,576 to 17,300 prompt tokens restored 16,384 tokens (94.71%); 1.44 s reported warm vs 13.85 s cold, with identical eight greedy output tokens. The pure CPU policy test replayed the observed long-context checkpoint lengths and retained 166,531 of 167,483 possible tokens (99.43% conditional on exact prefix match). See [cache-anchor validation](rdna4/evidence/cache-anchor-validation.json) and [CPU test](rdna4/cache-anchor-policy-test.cpp). The V17b port passed compilation and binary checks but has not yet undergone its own GPU parity test. This is a preview; [the prior GPU-tested V17b snapshot](https://github.com/ugthiago/Strata-Muse1.5-Faster/releases/tag/v17b-rdna4-preview) remains available.
 
 ## Quick start (Windows x64)
 
 Requirements: RX 9070 XT, contemporary AMD graphics driver, ROCm 10.2 SDK for Windows (matching runtime), Python 3.12 x64, ~20 GB free disk per model plus drafter (SSD recommended), 64 GB system RAM recommended. Close other inference engines and GPU-heavy apps. No weights are redistributed. This is research software, not an official Strata release; other cards, operating systems, concurrent slots, vision and full 1M-token prompts have not been qualified.
 
-1. Download this fork's source ZIP (Code > Download ZIP), or clone it. The [matching prebuilt engine ZIP](rdna4/prebuilt/strata-glimmer-v17b-windows-gfx1201.zip) is included in the repository. Verify the [SHA-256 checksum](rdna4/prebuilt/SHA256SUMS.txt), then extract the archive into the checkout so `build-rdna4/strata-glimmer.exe` exists. Alternatively build from source below. Install ROCm from [AMD's official Windows documentation](https://rocm.docs.amd.com/projects/install-on-windows/en/latest/).
+1. Download this fork's source ZIP (Code > Download ZIP), or clone it. The [matching prebuilt engine ZIP](rdna4/prebuilt/strata-glimmer-v17b-cache-anchors-windows-gfx1201.zip) is included in the repository. Verify the [SHA-256 checksum](rdna4/prebuilt/SHA256SUMS.txt), then extract the archive into the checkout so `build-rdna4/strata-glimmer.exe` exists. Alternatively build from source below. Install ROCm from [AMD's official Windows documentation](https://rocm.docs.amd.com/projects/install-on-windows/en/latest/).
 2. In PowerShell from the checkout, create an isolated environment: `py -3.12 -m venv .venv` and ` .\.venv\Scripts\python.exe -m pip install -r terminal\requirements.txt`.
-3. Quick extract: `Expand-Archive rdna4\prebuilt\strata-glimmer-v17b-windows-gfx1201.zip -DestinationPath . -Force` in a fresh checkout (the archive includes identical upstream license and notices). Set `$sdk = 'C:\path\to\ROCm\sdk'` to your actual SDK path.
+3. Quick extract: `Expand-Archive rdna4\prebuilt\strata-glimmer-v17b-cache-anchors-windows-gfx1201.zip -DestinationPath . -Force` in a fresh checkout (the archive includes identical upstream license and notices). Set `$sdk = 'C:\path\to\ROCm\sdk'` to your actual SDK path.
 4. Download and start (model + original DFlash-2 drafter, checksum verified on download):
 
 ```powershell
@@ -44,13 +50,14 @@ Two real Hermes prose tasks, RX 9070 XT 16 GB, i5-12400F, 64 GB RAM. These are r
 | IQ3_XXS | 81.6 | 88.4 | 85.0 tok/s |
 | IQ3_S | 53.7 | 58.3 | 56.0 tok/s |
 
-The integrated snapshot includes lazy elastic KV mapping, optional 8 GiB conversation RAM cache, fused mixed-quant FFN gate/up/SwiGLU/Q8 and QKVG, RDNA4 WMMA attention/quant paths, original DFlash-2 with fused draft operations, and tree-based greedy verification/compaction. It changes execution, **not the original drafter weights**. Quantization, context, driver, thermal limits, VRAM pressure and prompt mix affect performance. Longest verified context in this development sequence was around 49.5K tokens; 1M was configured only. The checked-in binary was extracted and its SHA-256, version, and header-only tokenizer export verified; the launcher passed file/config checks for all three quantizations without loading the GPU. Full independent quality/parity, source-to-binary reproducibility and clean-machine inference/installer testing are pending.
+The integrated snapshot includes lazy elastic KV mapping, optional 8 GiB conversation RAM cache, fused mixed-quant FFN gate/up/SwiGLU/Q8 and QKVG, RDNA4 WMMA attention/quant paths, original DFlash-2 with fused draft operations, and tree-based greedy verification/compaction. It changes execution, **not the original drafter weights**. Quantization, context, driver, thermal limits, VRAM pressure and prompt mix affect performance. Longest verified context in this development sequence was around 49.5K tokens; 1M was configured only. The original V17b binary was extracted and its SHA-256, version, and header-only tokenizer export verified; the cache-anchor preview was compiled and its binary checks passed; the launcher passed file/config checks for all three quantizations without loading the GPU. Full independent quality/parity, source-to-binary reproducibility and clean-machine inference/installer testing are pending.
 
 See [profiles](rdna4/profiles), [sanitized evidence](rdna4/evidence), [workloads](rdna4/workloads.json), and the [upstream review issue](https://github.com/Niko1221/Strata/issues/11630). The separate [lazy KV draft PR](https://github.com/Niko1221/Strata/pull/11629) is intentionally much smaller. This fork's integrated research snapshot is not a merge-ready upstream PR.
 
 ## Attribution and licensing
 
 Original Strata by Niko1221 and contributors, MIT ([LICENSE](LICENSE)). Preserve upstream notices. Model and original drafter are downloaded separately from ISTA-DASLab's [model repository](https://huggingface.co/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF) and subject to their own terms. AMD runtime not redistributed here. No private conversations, raw token traces or model weights included.
+
 
 
 

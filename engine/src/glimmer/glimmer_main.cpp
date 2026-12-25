@@ -1,6 +1,7 @@
 // engine/src/glimmer/glimmer_main.cpp - CLI, --info, --jobs, --bench-batch, --serve (C1-C64), and --serve-stdio runner for Muse-Glimmer 1.5 GGUF
 
 #include "glimmer_engine.hpp"
+#include "glimmer_ram_checkpoint_policy.hpp"
 #include "glimmer_gguf.hpp"
 #include "glimmer_protocol.hpp"
 
@@ -362,7 +363,7 @@ int run_serve_line_proto(GlimmerEngine& engine, int capacity, int gpus) {
                 ri.dflash_loaded ? 1 : 0,
                 engine.has_mmproj() ? 1 : 0,
                 lab_ram_mib,
-                lab_ram_mib ? 4 : 0);
+                lab_ram_mib ? static_cast<int>(glimmer_ram_policy::kMaxSlots) : 0);
     std::printf("READY %d stop\n", capacity);
     std::fflush(stdout);
 

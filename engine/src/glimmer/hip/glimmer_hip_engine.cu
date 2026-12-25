@@ -23,6 +23,7 @@
 #include "../glimmer_kv_pool.hpp"
 #include "../glimmer_planner.hpp"
 #include "../glimmer_protocol.hpp"
+#include "../glimmer_ram_checkpoint_policy.hpp"
 #include "../glimmer_suffix.hpp"
 #include "../glimmer_vision.hpp"
 #include "../nc_image_ids.hpp"
@@ -977,8 +978,9 @@ struct GlimmerEngine::Impl {
         const int n = static_cast<int>(ids.size());
         if (!budget || n < 4096 || kv_corrupted) return;
         for (auto& r : ram_checkpoints) {
-            if (!force && static_cast<int>(r.ids.size()) <= n && n - static_cast<int>(r.ids.size()) < 512 &&
-                shared_tokens(r.ids, ids, n) == static_cast<int>(r.ids.size())) {
+            if (!force && r.committed <= n && n - r.committed < glimmer_ram_policy::kRefreshMin &&
+                glimmer_ram_policy::same_band(r.committed, n) &&
+                shared_tokens(r.ids, ids, n) == r.committed) {
                 r.stamp = ++ram_stamp;
                 return;
             }
@@ -993,24 +995,14 @@ struct GlimmerEngine::Impl {
                 return;
             }
         }
-        size_t chain_count = 0, chain_oldest = ram_checkpoints.size();
-        for (size_t i = 0; i < ram_checkpoints.size(); ++i) {
-            const auto& r = ram_checkpoints[i];
-            const int lim = std::min(n, static_cast<int>(r.ids.size()));
-            if (shared_tokens(r.ids, ids, lim) == lim) {
-                ++chain_count;
-                if (chain_oldest == ram_checkpoints.size() || r.stamp < ram_checkpoints[chain_oldest].stamp) {
-                    chain_oldest = i;
-                }
-            }
-        }
-        if (chain_count >= 2) ram_evict(chain_oldest);
-        while (!ram_checkpoints.empty() && (ram_used + bytes > budget || ram_checkpoints.size() >= 4)) {
-            size_t i = 0;
-            for (size_t j = 1; j < ram_checkpoints.size(); ++j) {
-                if (ram_checkpoints[j].stamp < ram_checkpoints[i].stamp) i = j;
-            }
-            ram_evict(i);
+        // Replace only a checkpoint in the same token band on this chain.
+        // Older bands stay resident so a shortened/edited prompt can restore
+        // a valid earlier SWA/DFlash ring rather than replay the whole context.
+        const size_t replace = glimmer_ram_policy::replace_index(ram_checkpoints, ids);
+        if (replace < ram_checkpoints.size()) ram_evict(replace);
+        while (!ram_checkpoints.empty() &&
+               (ram_used + bytes > budget || ram_checkpoints.size() >= glimmer_ram_policy::kMaxSlots)) {
+            ram_evict(glimmer_ram_policy::lru_index(ram_checkpoints));
         }
 #ifdef _WIN32
         MEMORYSTATUSEX ms{};
