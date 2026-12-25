@@ -6,9 +6,9 @@
 
 Requirements: RX 9070 XT, contemporary AMD graphics driver, ROCm 10.2 SDK for Windows (matching runtime), Python 3.12 x64, ~20 GB free disk per model plus drafter (SSD recommended), 64 GB system RAM recommended. Close other inference engines and GPU-heavy apps. No weights are redistributed. This is research software, not an official Strata release; other cards, operating systems, concurrent slots, vision and full 1M-token prompts have not been qualified.
 
-1. Download this fork's source ZIP (Code > Download ZIP), or clone it. Use the source build below; if a prebuilt release is available, extract its `strata-glimmer.exe` into `build-rdna4/` and verify its checksum. Install ROCm from [AMD's official Windows documentation](https://rocm.docs.amd.com/projects/install-on-windows/en/latest/).
+1. Download this fork's source ZIP (Code > Download ZIP), or clone it. The [matching prebuilt engine ZIP](rdna4/prebuilt/strata-glimmer-v17b-windows-gfx1201.zip) is included in the repository. Verify the [SHA-256 checksum](rdna4/prebuilt/SHA256SUMS.txt), then extract the archive into the checkout so `build-rdna4/strata-glimmer.exe` exists. Alternatively build from source below. Install ROCm from [AMD's official Windows documentation](https://rocm.docs.amd.com/projects/install-on-windows/en/latest/).
 2. In PowerShell from the checkout, create an isolated environment: `py -3.12 -m venv .venv` and ` .\.venv\Scripts\python.exe -m pip install -r terminal\requirements.txt`.
-3. Build or install the matching engine. Set `$sdk = 'C:\path\to\ROCm\sdk'` to your actual SDK path.
+3. Quick extract: `Expand-Archive rdna4\prebuilt\strata-glimmer-v17b-windows-gfx1201.zip -DestinationPath .` (use a fresh checkout; it contains the license and notices). Set `$sdk = 'C:\path\to\ROCm\sdk'` to your actual SDK path.
 4. Download and start (model + original DFlash-2 drafter, checksum verified on download):
 
 ```powershell
@@ -51,4 +51,5 @@ See [profiles](rdna4/profiles), [sanitized evidence](rdna4/evidence), [workloads
 ## Attribution and licensing
 
 Original Strata by Niko1221 and contributors, MIT ([LICENSE](LICENSE)). Preserve upstream notices. Model and original drafter are downloaded separately from ISTA-DASLab's [model repository](https://huggingface.co/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF) and subject to their own terms. AMD runtime not redistributed here. No private conversations, raw token traces or model weights included.
+
 
