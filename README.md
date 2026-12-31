@@ -11,7 +11,11 @@ preserved below. Its official downloads do not contain this fork's engine.
 ## Featured release: G55/W58 — Muse Glimmer IQ3_S
 
 [**G55/W58 source release**](https://github.com/ugthiago/Strata-RX-9070-XT-Muse-Glimmer-1.5/releases/tag/g55-w58-rdna4-preview) |
-[**G237 Lab-Light source release**](https://github.com/ugthiago/Strata-RX-9070-XT-Muse-Glimmer-1.5/releases/tag/g237-rdna4-lab-light-preview)
+[**G237 Lab-Light source**](https://github.com/ugthiago/Strata-RX-9070-XT-Muse-Glimmer-1.5/tree/52e70a6c35f8439814586270ee41ab4570e88ecb)
+
+[**Download portable Windows/Radeon bundle (127 MiB)**](https://github.com/ugthiago/Strata-RX-9070-XT-Muse-Glimmer-1.5/releases/download/g55-w58-rdna4-preview/Strata-0.2.42-RX9070-Glimmer-G55-G237-Windows-Portable.zip)
+
+Includes stock control/browser UI, both compiled HIP engines, matching runtime, and profile presets. Extract, run START-STRATA-RX9070.cmd, and supply the target and drafter GGUFs.
 
 G55 is the engine behind the latest IQ3_S session; W58 is its 5,760-token
 prefill tuning profile. On RX 9070 XT, 132 completed requests spanned
