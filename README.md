@@ -1,3 +1,132 @@
+# Strata (RX 9070 XT + Muse Glimmer 1.5) — G55/W58
+
+**Independent experimental engine release, not official Strata.** Source
+base: upstream Strata v0.2.42 (engine/control 0.1.94),
+`64056e7d70b1a39ab2a69bb5bb33896e881a7bfd`. Only eight Glimmer source files
+are changed. G55 is the engine; W58 is the tuned 5,760-token prefill profile,
+not a different G58 binary. The tested executable matches SHA-256
+`2ef3d967d26668ad7fc385cea82f8a2a36089ef5670decee0ea2b313e2edec12`.
+The source snapshot matches the retained G55 build source; this checkout
+has not been independently rebuilt.
+
+## Real-world performance
+
+RX 9070 XT 16 GB, i5-12400F, 64 GB DDR4, PCIe 4.0 x16, Windows HIP.
+Muse Glimmer 1.5 30B GSQ-RCO IQ3_S, Q4_K DFlash-2, temperature 0,
+single stream, global KV q4_1, sliding KV q8_0, max context 1,048,576.
+132 completed Unsloth/Strata requests, 6,612–265,944 prompt tokens.
+
+| Metric | Observed |
+| --- | ---: |
+| Shallow cold prefill | 3,028 tok/s |
+| Overall decode median | 110.25 tok/s |
+| Prose/reasoning decode median | 79.55 tok/s |
+| Tools/mixed decode median | 127.9 tok/s |
+| Peak short-request decode | 345 tok/s |
+| 262.5K full-cache-miss prefill | 1,734.1 tok/s |
+| 262.5K decode (2,970 output tokens) | 66.8 tok/s |
+
+The benchmark was a variable real-workload session, not a controlled
+constant-output test. 256K actual context was exceeded; 1M is a configured
+limit, not an independently validated full-context throughput claim. VRAM
+depends on quantization, KV growth and other active GPU users. This is not
+the same footprint as the G237 Lab-Light profile. No prompt or response
+text is included in the data.
+
+![Decode vs depth](docs/glimmer-performance/iq3s-decode.svg)
+
+![Prefill vs depth](docs/glimmer-performance/iq3s-prefill.svg)
+
+[Interactive chart](docs/glimmer-performance/iq3s-interactive.html)
+
+## Reproduce the W58 profile
+
+Build the HIP Glimmer backend for gfx1201 (ROCm 10.2 used locally).
+Use your own target IQ3_S and Q4_K DFlash-2 GGUF files; weights, runtimes,
+launchers, and proprietary chat data are not bundled. The engine exe
+requires a compatible HIP runtime and the Strata control layer.
+
+<details>
+<summary>Historical W58 tuning flags (PowerShell)</summary>
+
+```powershell
+$env:GLIMMER_LAB_RAM_CACHE_MIB = '8192'
+$env:GLIMMER_IQ_REPACK = '0'
+$env:GLIMMER_WMMA_SPLITK_MIN_CHUNKS = '20'
+$env:GLIMMER_WMMA_NW1 = '0'
+$env:GLIMMER_ATTN_W16 = '1'
+$env:GLIMMER_WMMA_DECODE_ATTN = '3'
+$env:GLIMMER_WMMA_DRAFT_ATTN = '1'
+$env:GLIMMER_WMMA_ATTN_16W = '1'
+$env:GLIMMER_WMMA_ATTN_K32 = '1'
+$env:GLIMMER_WMMA_ATTN_K32_8W = '0'
+$env:GLIMMER_FUSE_SWIGLU_Q8 = '1'
+$env:GLIMMER_FUSE_ATTN_GATE_Q8 = '1'
+$env:GLIMMER_FUSED_QKVG = '4'
+$env:GLIMMER_FUSED_TARGET_FFN_GU = '1'
+$env:GLIMMER_FFN_GU_NW = '8'
+$env:GLIMMER_DN_NW = '4'
+$env:GLIMMER_DN_SPLITS = '4'
+$env:GLIMMER_FUSED_DRAFT_QKV = '2'
+$env:GLIMMER_FUSED_DRAFT_FFN_GU = '1'
+$env:GLIMMER_DRAFT_FUSE_ALL = '1'
+$env:GLIMMER_FUSE_SPLITK_NORM = '1'
+$env:GLIMMER_GRAPH_TAPS = '0'
+$env:GLIMMER_WO_SPLITS = '1'
+$env:GLIMMER_WO_NW = '0'
+$env:GLIMMER_QKV_SPLITS = '4'
+$env:GLIMMER_QKV_NW = '4'
+$env:GLIMMER_DP4A_MAX_T = '3'
+$env:GLIMMER_SWA_SPLITS = '16'
+$env:GLIMMER_KV_SPLITS_T16 = '32'
+$env:GLIMMER_LAB_TRIM_HEAD = '1'
+$env:GLIMMER_ADAPTIVE_K = '0'
+$env:GLIMMER_TREE_SPEC = '1'
+$env:GLIMMER_TREE_NODES = '16'
+$env:GLIMMER_TREE_TEMP = '1.4'
+$env:GLIMMER_TREE_MAX_BRANCH = '10'
+$env:GLIMMER_TREE_ROOT_BRANCH = '16'
+$env:GLIMMER_TREE_MIN_HEAD = '15'
+$env:GLIMMER_TREE_DEPTH_DECAY = '0.14'
+$env:GLIMMER_TREE_DOT_SCALE = '0.55'
+$env:GLIMMER_TREE_ADAPT_HEAD = '0'
+$env:GLIMMER_TREE_STATS = '1'
+$env:GLIMMER_PF_VRAM_TRIM = '1'
+$env:GLIMMER_PF_TAPS_CAP = '2048'
+$env:GLIMMER_PF_FP8 = '1'
+$env:GLIMMER_PF_FP8_WSCALE = '16'
+$env:GLIMMER_PF_FA_VEC = '40'
+$env:GLIMMER_PF_SINGLE_PANEL = '1'
+$env:GLIMMER_PF_FP8_KERNEL = '32'
+$env:GLIMMER_PF_FUSE_FP8 = '1'
+$env:GLIMMER_TREE_SUFFIX_BRANCH = '0'
+$env:GLIMMER_STRIPES = '1'
+$env:GLIMMER_STRIPE_DN = '1'
+$env:GLIMMER_PACK_ATTN = '3'
+$env:GLIMMER_BUNDLE = '1'
+$env:GLIMMER_DF_PACK = '1'
+$env:GLIMMER_PF_TILE_MIB = '128'
+$env:GLIMMER_PF_JOINT = '1'
+$env:GLIMMER_PF_ROW = '1'
+$env:GLIMMER_PF_SPLIT_M = '1'
+$env:GLIMMER_PF_SEGMENT = '1'
+$env:GLIMMER_PF_PAD_GU = '1'
+```
+
+Use `--ctx 1048576 --parallel 1 --kv q4_1 --kv-swa q8_0 --prefill-chunk 5760
+--elastic 1 --kv-init 24576 --host-selector 1 --suffix 0 --cpu-ffn auto
+--draft-k 15 --fast-exp2` with the model and drafter paths. Temperature 0
+was used for the reported comparison. The flags are specific to this
+experimental profile; independent parity, other GPUs and other sampling
+settings are not assumed.
+
+</details>
+
+All other upstream engines, app, UI, control, CLI, and licenses remain
+unchanged. For G237 (IQ3_XXS Lab-Light) use the separate main/tag.
+
+---
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="app/host/public/brand/strata-lockup-dark.svg">
