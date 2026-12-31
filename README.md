@@ -11,11 +11,22 @@ preserved below. Its official downloads do not contain this fork's engine.
 ## Featured release: G55/W58 — Muse Glimmer IQ3_S
 
 [**G55/W58 source release**](https://github.com/ugthiago/Strata-RX-9070-XT-Muse-Glimmer-1.5/releases/tag/g55-w58-rdna4-preview) |
-[**G237 Lab-Light source**](https://github.com/ugthiago/Strata-RX-9070-XT-Muse-Glimmer-1.5/tree/52e70a6c35f8439814586270ee41ab4570e88ecb)
+[**G237 Lab-Light release (IQ3_XXS)**](https://github.com/ugthiago/Strata-RX-9070-XT-Muse-Glimmer-1.5/releases/tag/g237-rdna4-lab-light-preview)
 
 [**Download portable Windows/Radeon bundle (127 MiB)**](https://github.com/ugthiago/Strata-RX-9070-XT-Muse-Glimmer-1.5/releases/download/g55-w58-rdna4-preview/Strata-0.2.42-RX9070-Glimmer-G55-G237-Windows-Portable.zip)
 
 Includes stock control/browser UI, both compiled HIP engines, matching runtime, and profile presets. Extract, run START-STRATA-RX9070.cmd, and supply the target and drafter GGUFs.
+
+### Choose the engine matched to your quantization
+
+| Engine | Tuned model | Recommended profile |
+| --- | --- | --- |
+| G55/W58 | Muse Glimmer 1.5 GSQ-RCO IQ3_S | Higher-VRAM IQ3_S |
+| G237 | Muse Glimmer 1.5 GSQ-RCO IQ3_XXS | Lab-Light (~9.41 GiB), V2 (~10.45 GiB), V3 (~12 GiB before KV growth) |
+
+Both are separate whole compiled Glimmer engines, with their own GPU kernels.
+G237 is not a NemoChonk/Mistral Nano engine. The smaller-VRAM profiles trade
+host offload for headroom. Select the corresponding GGUF in the portable launcher.
 
 G55 is the engine behind the latest IQ3_S session; W58 is its 5,760-token
 prefill tuning profile. On RX 9070 XT, 132 completed requests spanned
