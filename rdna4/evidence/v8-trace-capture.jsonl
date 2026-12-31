@@ -1,8 +1,0 @@
-{"stage": "start", "name": "v8-trace-prose", "draft_k": 7, "chunk": 2048, "kv_init": 24576, "host_sel": 1, "suffix": 0, "fast_exp2": true, "idle_vram_gb": 3.947}
-{"stage": "ready", "name": "v8-trace-prose", "load_s": 13.89}
-{"stage": "hermes_result", "name": "v8-trace-prose", "task": "hermes_prose", "exit_code": 0, "wall_s": 108.7, "valid": true, "prompt_tokens": 22881, "reused": 0, "new_prompt_tokens": 22881, "prompt_ms": 19108.4, "cold_pp_tps": 1197.4, "output_tokens": 3358, "decode_tok_s": 48.1, "ttft_s": 22.493, "drafts_accepted": 2194, "drafts_offered": 17460, "accept_pct": 12.6, "finish": "stop"}
-{"stage": "done", "name": "v8-trace-prose"}
-{"stage": "start", "name": "v8-trace-prose2", "draft_k": 7, "chunk": 2048, "kv_init": 24576, "host_sel": 1, "suffix": 0, "fast_exp2": true, "idle_vram_gb": 3.378}
-{"stage": "ready", "name": "v8-trace-prose2", "load_s": 13.38}
-{"stage": "hermes_result", "name": "v8-trace-prose2", "task": "hermes_prose2", "exit_code": 0, "wall_s": 93.62, "valid": true, "prompt_tokens": 22854, "reused": 0, "new_prompt_tokens": 22854, "prompt_ms": 19233.1, "cold_pp_tps": 1188.3, "output_tokens": 3344, "decode_tok_s": 55.0, "ttft_s": 22.474, "drafts_accepted": 2235, "drafts_offered": 16620, "accept_pct": 13.4, "finish": "stop"}
-{"stage": "done", "name": "v8-trace-prose2"}

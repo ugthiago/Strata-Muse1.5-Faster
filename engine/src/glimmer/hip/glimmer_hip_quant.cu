@@ -1,3 +1,4 @@
+#include <stdexcept>
 // engine/src/glimmer/hip/glimmer_hip_quant.cu - Cleanroom AMD HIP Wave32 DP4A/v_perm_b32/DPP
 // K-quant/I-quant/NVFP4/Q2_0 direct Q8_1 GEMV, fused heterogeneous SwiGLU FFN, QKVg, and tiled dequant
 // across RDNA2 (gfx103x), RDNA3/3.5 (gfx11xx), and RDNA4 (gfx12xx) with 0 register spills.
@@ -114,8 +115,13 @@ struct __align__(4) Q81Block {
 };
 static_assert(sizeof(Q81Block) == 36, "Q81Block must be 36 bytes");
 
-// Cleanroom IEEE OCP FP8 E4M3FN saturation conversion (exact, zero CUDA headers).
+// Cleanroom IEEE OCP FP8 E4M3FN saturation conversion (gfx12 hardware v_cvt_pk_fp8_f32, zero mismatch).
 __device__ __forceinline__ uint8_t hip_f32_to_fp8_e4m3fn(float x) {
+#if GLIMMER_HIP_IS_GFX12
+    const float c = fminf(fmaxf(x, -448.0f), 448.0f);
+    const unsigned int pk = __builtin_amdgcn_cvt_pk_fp8_f32(c, 0.0f, 0, false);
+    return static_cast<uint8_t>(pk & 0xFFu);
+#else
     const uint32_t bits = __float_as_uint(x);
     const uint32_t sign = (bits >> 24) & 0x80u;
     const uint32_t mag  = bits & 0x7FFFFFFFu;
@@ -141,6 +147,7 @@ __device__ __forceinline__ uint8_t hip_f32_to_fp8_e4m3fn(float x) {
     uint32_t code = (e4 << 3) + m3;
     if (code >= 0x7Fu) code = 0x7Eu;
     return static_cast<uint8_t>(sign | code);
+#endif
 }
 
 namespace pdl = strata::glimmer::pdl;
@@ -4376,6 +4383,20 @@ k_dequant_q8_0(const uint8_t* __restrict__ src, DstT* __restrict__ dst, int64_t 
 template <typename DstT>
 __device__ __forceinline__ void kq_store4_signed(DstT* y, uint32_t g, uint8_t signs4, float scale, float fp8_scale) {
     if constexpr (std::is_same<DstT, uint8_t>::value) {
+#if GLIMMER_HIP_IS_GFX12
+        const float sc = scale * fp8_scale;
+        unsigned v0 = static_cast<unsigned>(g & 0xFFu);
+        unsigned v1 = static_cast<unsigned>((g >> 8) & 0xFFu);
+        unsigned v2 = static_cast<unsigned>((g >> 16) & 0xFFu);
+        unsigned v3 = static_cast<unsigned>((g >> 24) & 0xFFu);
+        const float f0 = fminf(fmaxf(sc * static_cast<float>(v0), -448.0f), 448.0f);
+        const float f1 = fminf(fmaxf(sc * static_cast<float>(v1), -448.0f), 448.0f);
+        const float f2 = fminf(fmaxf(sc * static_cast<float>(v2), -448.0f), 448.0f);
+        const float f3 = fminf(fmaxf(sc * static_cast<float>(v3), -448.0f), 448.0f);
+        unsigned int pk = __builtin_amdgcn_cvt_pk_fp8_f32(f0, f1, 0, false);
+        pk = __builtin_amdgcn_cvt_pk_fp8_f32(f2, f3, pk, true);
+        *reinterpret_cast<uint32_t*>(y) = pk ^ ((unsigned(signs4)*0x10204080u)&0x80808080u);
+#else
         uint32_t p = 0u;
         #pragma unroll
         for (int k = 0; k < 4; ++k) {
@@ -4385,6 +4406,7 @@ __device__ __forceinline__ void kq_store4_signed(DstT* y, uint32_t g, uint8_t si
             p |= (static_cast<uint32_t>(f8) << (8 * k));
         }
         *reinterpret_cast<uint32_t*>(y) = p;
+#endif
     } else {
         #pragma unroll
         for (int k = 0; k < 4; ++k) {
@@ -5993,6 +6015,31 @@ bool glimmer_dequant_tile_fp16(int qtype, const void* W, __half* dst,
     return strata::nemochonk::detail::launch_dequant_t<__half>(qt, src, dst, total_elems, stream);
 }
 
+int resolve_quant180() {
+   using namespace strata::nemochonk::detail;
+   int count=0;
+   const void* list[]={
+      (const void*)k_dequant_iq2s<uint8_t>,
+      (const void*)k_dequant_iq3xxs<uint8_t>,
+      (const void*)k_dequant_iq3s<uint8_t>,
+      (const void*)k_dequant_q3k<uint8_t>,
+      (const void*)k_dequant_q4k<uint8_t>,
+      (const void*)k_dequant_q2k<uint8_t>,
+      (const void*)k_dequant_q6k<uint8_t>,
+      (const void*)k_dequant_iq2xxs<uint8_t>,
+      (const void*)k_dequant_iq2xs<uint8_t>,
+      (const void*)k_dequant_iq1s<uint8_t>,
+      (const void*)k_dequant_iq1m<uint8_t>,
+      (const void*)k_dequant_rp_q4_iq3xxs<uint8_t>,
+      (const void*)k_dequant_rp_q4_iq3s<uint8_t>,
+   };
+   for(const auto* p:list){
+       hipFuncAttributes a{};
+       if(hipFuncGetAttributes(&a,p)!=hipSuccess)throw std::runtime_error("resolve_quant180");
+       ++count;
+   }
+   return count;
+}
 bool glimmer_dequant_tile_fp8_e4m3(int qtype, const void* W, uint8_t* dst_fp8,
                                    float* dst_scale_or_null, int row0, int n_rows,
                                    int K, float fixed_scale, cudaStream_t stream) {

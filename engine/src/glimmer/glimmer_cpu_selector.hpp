@@ -14,6 +14,8 @@
 #include <cstring>
 #include <limits>
 #include <vector>
+#include <cstdlib>
+#include <unordered_map>
 
 namespace strata::glimmer {
 
@@ -187,6 +189,23 @@ inline void cpu_dflash_selector_chain15(
         anchor_id, rank, vocab, cand_cnt, 15);
 }
 
+
+// Request-local n-gram evidence. Never used to bypass target verification.
+struct LocalHistory {
+    std::vector<int> tokens,prev;
+    std::unordered_map<int,int> last;
+    void push(int t){
+        auto it=last.find(t);
+        prev.push_back(it==last.end()?-1:it->second);
+        last[t]=int(tokens.size()); tokens.push_back(t);
+    }
+    void reset(const std::vector<int32_t>& ids,int tok){
+        last.clear();tokens.clear();prev.clear();
+        for(auto t:ids) push(t);
+        push(tok);
+    }
+};
+inline thread_local LocalHistory local_h;
 struct DraftTreePlan {
     int size = 1;
     int32_t ids[32] = {};
@@ -318,6 +337,26 @@ inline void cpu_dflash_selector_tree(
             pred_row, h_sel_succ, gate_row, cand + d * 16, row_cnt, rank, vocab, sc, ids, dot_scale);
         if (n <= 0) return;
 
+
+        static const float boost = std::getenv("GLIMMER_LOCAL_BOOST") ? float(std::atof(std::getenv("GLIMMER_LOCAL_BOOST"))) : 0.f;
+        if(boost>0 && !local_h.tokens.empty()){
+            auto& h=local_h;
+            int tail[8],len=0,slot=p_slot;
+            while(slot>0 && len<8){tail[len++]=out.ids[slot];slot=out.parent[slot];}
+            for(int j=int(h.tokens.size())-1;j>=0 && len<8;--j)tail[len++]=h.tokens[j];
+            float evidence[16]={}; float total=0;
+            auto it=h.last.find(pid);
+            int k=it==h.last.end()?-1:it->second;
+            for(int z=0;k>=0 && z<64;++z,k=h.prev[k]){
+                if(k+1>=int(h.tokens.size()))continue;
+                int m=1;
+                while(m<len && k>=m && tail[m]==h.tokens[k-m])++m;
+                float weight=(m==1?0.15f:float(1<<(m-2)))*(int(h.tokens.size())-k<3000?1.f:0.4f);
+                total+=weight;
+                for(int j=0;j<n;++j) if(ids[j]==h.tokens[k+1])evidence[j]+=weight;
+            }
+            for(int j=0;j<n;++j) if(evidence[j]>0)sc[j]+=boost*std::log1p(8.f*evidence[j]/(total+2.f));
+        }
         // Compute log-softmax with temperature tau.
         float max_s = sc[0];
         for (int i = 1; i < n; ++i) {
@@ -359,25 +398,44 @@ inline void cpu_dflash_selector_tree(
     expand_node(0, 0, 0.0f);
 
     // Optional high-confidence suffix branch injection (merges with existing nodes if prefix matches!).
-    if (suffix_tokens != nullptr && suffix_len > 0) {
+    // suffix_len > 0: mode 1 (unconditional up to 6); suffix_len <= -100: mode 3 (DFlash-verified: only if suffix_tokens[0] is in depth-0 frontier!).
+    const bool suf_verified = (suffix_len <= -100);
+    const bool suf_enhanced = (suffix_len < 0 && suffix_len > -100);
+    const int abs_suf_len = suf_verified ? (-suffix_len - 100) : (suf_enhanced ? -suffix_len : suffix_len);
+    bool allow_suf = (suffix_tokens != nullptr && abs_suf_len > 0);
+    if (allow_suf && suf_verified) {
+        allow_suf = false;
+        const int32_t s0 = suffix_tokens[0];
+        for (int i = 0; i < f_cnt; ++i) {
+            if (frontier[i].parent == 0 && frontier[i].id == s0) { allow_suf = true; break; }
+        }
+    }
+    if (allow_suf) {
         int cur_p = 0;
-        const int lim = std::min(suffix_len, std::min(head_rows, max_nodes - 1));
+        const int lim = suf_enhanced
+            ? std::min(abs_suf_len, max_nodes - 2)
+            : std::min(abs_suf_len, std::min(head_rows, max_nodes - 1));
+        float cur_logp = -0.15f;
         for (int s = 0; s < lim && out.size < max_nodes; ++s) {
             const int32_t st = suffix_tokens[s];
             if (st < 0 || st >= vocab) break;
-            // Check if already in frontier under cur_p; if so boost it, else push directly.
+            float matched_lp = cur_logp - 0.15f;
+            for (int i = 0; i < f_cnt; ++i) {
+                if (frontier[i].parent == cur_p && frontier[i].id == st) {
+                    matched_lp = frontier[i].logp;
+                    frontier[i] = frontier[--f_cnt];
+                    break;
+                }
+            }
             int slot = out.size++;
             out.ids[slot] = st;
             out.parent[slot] = static_cast<int8_t>(cur_p);
             out.depth[slot] = static_cast<int8_t>(s + 1);
             out.mask[slot] = out.mask[cur_p] | (1u << slot);
             if (s + 1 > out.max_depth_used) out.max_depth_used = s + 1;
-            // Remove duplicate from frontier if present.
-            for (int i = 0; i < f_cnt; ++i) {
-                if (frontier[i].parent == cur_p && frontier[i].id == st) {
-                    frontier[i] = frontier[--f_cnt];
-                    break;
-                }
+            cur_logp = matched_lp;
+            if ((suf_enhanced || suf_verified) && out.size < max_nodes && (s + 1) < head_rows) {
+                expand_node(slot, s + 1, cur_logp);
             }
             cur_p = slot;
         }

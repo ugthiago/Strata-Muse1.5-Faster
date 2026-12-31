@@ -127,8 +127,3 @@ node_modules/
 
 # scratch folder of local audit scripts (never committed)
 _tmp_audit/
-
-/rdna4-local/
-/build-rdna4/
-/models/
-/.venv/

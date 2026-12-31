@@ -1,5 +1,0 @@
-{"stage": "suite_start", "mode": "batch9", "idle_vram_gb": 3.742}
-{"stage": "start", "name": "b9-v9c-v7cfg", "draft_k": 7, "chunk": 2048, "kv_init": 24576, "host_sel": 1, "suffix": 0, "fast_exp2": true, "idle_vram_gb": 3.742}
-{"stage": "ready", "name": "b9-v9c-v7cfg", "load_s": 13.38}
-{"stage": "hermes_result", "name": "b9-v9c-v7cfg", "task": "hermes_prose", "exit_code": -999, "wall_s": 270.11, "valid": false, "prompt_tokens": 0, "reused": 0, "new_prompt_tokens": 0, "prompt_ms": 0.0, "cold_pp_tps": null, "output_tokens": null, "decode_tok_s": null, "ttft_s": null, "drafts_accepted": 0, "drafts_offered": 0, "accept_pct": 0.0, "finish": null}
-{"stage": "hermes_result", "name": "b9-v9c-v7cfg", "task": "hermes_prose2", "exit_code": -999, "wall_s": 270.11, "valid": false, "prompt_tokens": 22881, "reused": 0, "new_prompt_tokens": 22881, "prompt_ms": 19954.6, "cold_pp_tps": 1146.7, "output_tokens": 3957, "decode_tok_s": 14.7, "ttft_s": 35.201, "drafts_accepted": 2611, "drafts_offered": 20190, "accept_pct": 12.9, "finish": "stop"}

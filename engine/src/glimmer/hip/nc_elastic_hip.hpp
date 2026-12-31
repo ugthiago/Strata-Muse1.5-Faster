@@ -56,9 +56,10 @@ public:
         return *this;
     }
 
-    bool reserve(int dev_id, uint64_t bytes) {
+    bool reserve(int dev_id, uint64_t bytes, uint64_t requested=0) {
         release();
-        const uint64_t g = nc_vmm_granularity(dev_id);
+        const uint64_t g0 = nc_vmm_granularity(dev_id);
+        const uint64_t g = (requested && g0) ? ((requested+g0-1)/g0)*g0 : g0;
         if (g == 0 || bytes == 0) return false;
         const uint64_t n = (bytes + g - 1) / g;
         void* p = nullptr;

@@ -1,6 +1,0 @@
-{"stage": "convA_cold", "prompt_tokens": 24424, "completion_tokens": 635, "ttft_s": 33.734, "wall_s": 38.17, "decode_tok_s": 143.1, "content_chars": 52, "reason_chars": 3011}
-{"stage": "convB_cold", "prompt_tokens": 23525, "completion_tokens": 543, "ttft_s": 19.781, "wall_s": 23.72, "decode_tok_s": 137.9, "content_chars": 49, "reason_chars": 2756}
-{"stage": "convA_ram_restore", "prompt_tokens": 25075, "completion_tokens": 1564, "ttft_s": 0.172, "wall_s": 11.36, "decode_tok_s": 139.8, "content_chars": 115, "reason_chars": 7156}
-{"stage": "long_ctx_48k", "prompt_tokens": 49517, "completion_tokens": 604, "ttft_s": 46.25, "wall_s": 50.17, "decode_tok_s": 154.0, "content_chars": 90, "reason_chars": 3093}
-{"stage": "engine_events", "wddm_guard": false}
-{"stage": "done", "port_8197_free": true, "port_8090_free": true}
