@@ -38,6 +38,33 @@ is bit-identical across models or quantizations, or that another GPU will
 obtain these numbers. These results require the tuned HIP runtime flags;
 the ordinary upstream defaults do not guarantee the reported performance.
 
+## Real-session performance: Muse Glimmer IQ3_S through 256K
+
+The following historical **G55/W58** run used the GSQ-RCO **IQ3_S** model
+on the RX 9070 XT, through Unsloth and Strata with temperature 0.
+It is a separate predecessor-engine workload, **not a benchmark of G237
+or of the IQ3_XXS model documented above**. A fresh build of this fork
+has not yet been tested against this session.
+
+132 completed real-world requests span 6,612 to 265,944 prompt tokens.
+The overall decode median was 110.25 tok/s (prose/reasoning 79.55,
+tools/mixed 127.9). The initial cold prefill measured 3,028 tok/s;
+at 262,503 tokens a full cache miss measured 1,734.1 tok/s prefill
+and 66.8 tok/s decode (2,970 output tokens). Subsequent requests reused
+their context again. These are variable real workloads, not a controlled
+constant-output comparison.
+
+![Decode throughput by context depth](docs/glimmer-performance/iq3s-decode.svg)
+
+![Prefill throughput by context depth](docs/glimmer-performance/iq3s-prefill.svg)
+
+[Download the interactive charts](docs/glimmer-performance/iq3s-interactive.html)
+to inspect individual measured requests (enable the actual-points toggle).
+The curves are weighted, non-increasing fits to measured medians in 25K
+context intervals; full-prefill observations are shown independently.
+The charts contain only sanitized numeric timing and workload-category
+metadata, no prompts, responses, tool arguments, or user identifiers.
+
 ## What changed
 
 - Specialized RDNA4 HIP WMMA, quantized GEMM/GEMV, fused dequantization,
@@ -48,8 +75,9 @@ the ordinary upstream defaults do not guarantee the reported performance.
   prefill scratch/VRAM reuse, staged FFN down-projection transfers,
   asynchronous overlap, and chunked prefill.
 - Ten source files under `engine/src/glimmer/` were changed. The README
-  adds this disclosure. Research source is G237; no model weights,
-  drafter weights, compiled binaries or private benchmark data are added.
+  adds this disclosure and the historical performance charts. Research source
+  is G237; no model weights,
+  drafter weights, compiled binaries or private prompt/response data are added.
 
 ## Limits and unchanged components
 
