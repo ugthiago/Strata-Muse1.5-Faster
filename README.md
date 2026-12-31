@@ -1,3 +1,75 @@
+# Strata (RX 9070 XT + Muse Glimmer 1.5)
+
+**Independent experimental source fork — not an official Strata release.**
+
+This repository is Strata **v0.2.42** (engine/control 0.1.94, upstream commit
+`64056e7d70b1a39ab2a69bb5bb33896e881a7bfd`) plus our Glimmer HIP G237 engine
+and kernel work for AMD RDNA4. The newer Strata v0.2.47 is not included;
+a port and fresh regression tests may follow. The upstream README is
+preserved below. Its official downloads do not contain this fork's engine.
+
+## Observed local performance (not a universal benchmark)
+
+Hardware: AMD Radeon RX 9070 XT 16 GB (gfx1201), Intel Core i5-12400F,
+64 GB DDR4, Windows, PCIe 4.0 x16, HIP/ROCm 10.2. Model:
+Muse Glimmer 1.5 30B GSQ-RCO **IQ3_XXS**, DFlash-2 Q4_K drafter, target
+temperature 0, single stream. Configured context 1,048,576, global KV q4_1,
+sliding-window KV q8_0, 8 GiB host conversation cache. These figures are
+historical local measurements, not a re-benchmark of this Git checkout.
+
+| Scenario | Context | Prefill (tok/s) | Decode (tok/s) | Dedicated model VRAM |
+| --- | ---: | ---: | ---: | ---: |
+| G237 Lab-Light, matched cold Hermes runs, median | ~23K | 3,379 | 33.35 | 9.41 GiB peak |
+| G237 Lab-Light, best isolated cold run | ~23K | 3,409 | 31.8 | 9.41 GiB peak |
+| G237 V3, live mixed requests, shallow cold prompt | 7.5K | 3,167 | 162.8 | larger VRAM profile |
+| G237 V3, live long output | 176K | 1,513* | 87.4 (2,638 tokens) | larger VRAM profile |
+| G237 V3, live long output | 257K | 1,129* | 73.5 (7,306 tokens) | larger VRAM profile |
+
+*Incremental prefill of new tokens, excluding reused cached tokens.
+Lab-Light used 43 host-down layers, with about 4.9 GiB other GPU use in
+the controlled tests; V2 used 21 and about 10.45 GiB model VRAM, while
+V3 kept the down weights resident, consuming more VRAM (roughly 12 GiB
+before context growth). VRAM changes with KV depth, desktop demand, driver
+overhead, and settings; model memory is not total machine GPU usage.
+The matched G237 repeats preserved output versus G176. Short code/tool
+responses can have much higher decode rates than sustained prose.
+No claim is made that 1M actual context is fully validated, that all output
+is bit-identical across models or quantizations, or that another GPU will
+obtain these numbers. These results require the tuned HIP runtime flags;
+the ordinary upstream defaults do not guarantee the reported performance.
+
+## What changed
+
+- Specialized RDNA4 HIP WMMA, quantized GEMM/GEMV, fused dequantization,
+  projection, normalization, activation, and attention kernels.
+- Tree-based speculative DFlash-2, host selector and verification tuning,
+  draft projection fusion and optimized data movement.
+- Elastic KV mapping, host-RAM conversation-cache and checkpoint handling,
+  prefill scratch/VRAM reuse, staged FFN down-projection transfers,
+  asynchronous overlap, and chunked prefill.
+- Ten source files under `engine/src/glimmer/` were changed. The README
+  adds this disclosure. Research source is G237; no model weights,
+  drafter weights, compiled binaries or private benchmark data are added.
+
+## Limits and unchanged components
+
+The optimizations target this hardware and model family; the historical
+measurements used temperature 0 (greedy). With temperature 1, the greedy
+tree verification path is disabled and ordinary sampling is used, so
+decode can be slower; the size of the difference is not measured here.
+Prompt processing is largely independent of sampling. No claim of
+performance or parity at temperature 1 is made.
+
+Other model engines (including NemoChonk and Qwen), upstream desktop
+app, terminal/CLI, server, installer, build workflows, licensing and
+other files are left unchanged from v0.2.42. Other backends/hardware
+have not been independently validated for these changes. Build from
+source with the appropriate HIP toolchain; no additional launcher or
+packaging is included. Upstream project and license attribution remain
+intact. The code is AI-assisted research, not an official upstream release.
+
+---
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="app/host/public/brand/strata-lockup-dark.svg">

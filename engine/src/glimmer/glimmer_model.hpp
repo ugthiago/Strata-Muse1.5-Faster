@@ -6,6 +6,7 @@
 
 #if defined(__HIP_PLATFORM_AMD__) || defined(STRATA_GLIMMER_HIP)
 #include "hip/glimmer_hip_compat.hpp"
+#include "hip/nc_elastic_hip.hpp"
 #elif defined(STRATA_GLIMMER_METAL) || defined(STRATA_GLIMMER_SYCL)
 #include <cuda_runtime.h>
 #else
@@ -211,6 +212,52 @@ public:
     int split_layer = 52; // layers [0..split_layer) on GPU 0, [split_layer..n_layers) on GPU 1
     size_t vram_bytes[2] = {0, 0};
 
+    // G65. Mapped immutable weights, no conversion or CPU arithmetic.
+    // G83. The draft FFN is never evaluated by prompt ingestion. Reserve
+    // one contiguous address range for all fifteen matrices. Keep the exact
+    // original GGUF bytes in pinned memory while using that range as scratch.
+    uint8_t* draft84=nullptr;
+    uint8_t* hot93=nullptr;
+    static constexpr size_t cut93=931387392;
+    static constexpr size_t tail93=258545664;
+    strata::nemochonk::NcVmmRange draft93;
+    static constexpr size_t bytes83=size_t(1136)<<20;
+    void* raw83=nullptr;
+    size_t used83=0;
+    int mats83=0;
+    std::vector<void*> pinned_w;
+    // Reuse the elastic allocator for immutable large weights. The address
+    // remains contiguous and all weight pages stay mapped until shutdown.
+    std::vector<strata::nemochonk::NcVmmRange> pages70;
+    size_t paged70=0;
+    strata::nemochonk::NcVmmRange weights91;
+    size_t bytes91=0;
+    void* upload91(const void* src,size_t n){
+        if(!weights91.base()){
+            if(!std::getenv("GLIMMER_IQ_REPACK") || std::atoi(std::getenv("GLIMMER_IQ_REPACK"))!=0)
+                throw std::runtime_error("G91 requires disabled IQ repack");
+            const char* v=std::getenv("GLIMMER_PAGE_KIB");
+            const int kb=v?std::clamp(std::atoi(v),64,4096):512;
+            if(!weights91.reserve(0,12ull<<30,size_t(kb)*1024))
+                throw std::runtime_error("G91 weight VA reservation");
+        }
+        constexpr size_t cap=12ull<<30;
+        if(bytes91>cap || !n || n>cap-bytes91)throw std::runtime_error("G91 weights overflow");
+        const size_t end=(bytes91+n+255u)&~size_t(255);
+        const size_t g=weights91.granularity(), target=(end+g-1)/g;
+        if(!weights91.map_range(paged70/g,target,[](){return uint64_t(0);}))
+            throw std::runtime_error("G91 weight mapping");
+        auto* dst=weights91.base()+bytes91;
+        GLIMMER_CUDA_CHECK(cudaMemcpy(dst,src,n,cudaMemcpyHostToDevice));
+        vram_bytes[0]+=target*g-paged70;
+        bytes91=end;
+        paged70=target*g;
+        return dst;
+    }
+    size_t dn_host=0,df_host=0;
+    int host_kind=0;
+    void* dn_source[52]={};
+    int dn_index=-1;
     ~GlimmerModelData() { free_all(); }
 
     void free_all() {
@@ -218,6 +265,11 @@ public:
         for (void* p : allocs_dev1_) { cudaSetDevice(1); cudaFree(p); }
         allocs_dev0_.clear();
         allocs_dev1_.clear();
+        for(void* h:pinned_w) cudaFreeHost(h);
+        pinned_w.clear();dn_host=df_host=0;host_kind=0;
+        weights91.release();bytes91=0;
+        pages70.clear();paged70=0;
+        draft93.release();hot93=nullptr;draft84=nullptr;raw83=nullptr;used83=0;mats83=0;
         if (h_sel_pred) { cudaFreeHost(h_sel_pred); h_sel_pred = nullptr; }
         if (h_sel_succ) { cudaFreeHost(h_sel_succ); h_sel_succ = nullptr; }
         h_sel_pred_bytes = 0;
@@ -232,6 +284,8 @@ public:
         vec.reserve(vec.size() + 1);
         GLIMMER_CUDA_CHECK(cudaSetDevice(dev));
         void* d = nullptr;
+        if(dev==0 && num_gpus==1 && bytes && std::getenv("GLIMMER_OVERLAY"))
+            return upload91(host_ptr,bytes);
         GLIMMER_CUDA_CHECK(cudaMalloc(&d, bytes));
         vec.push_back(d);
         vram_bytes[dev] += bytes;
@@ -367,6 +421,77 @@ public:
         (void)tiles70_on;
 #endif
         m.bytes = raw.size();
+        if(host_kind==2 && std::getenv("GLIMMER_OVERLAY") && std::atoi(std::getenv("GLIMMER_OVERLAY"))){
+            if(num_gpus!=1 || dev!=0 || m.packed || qt==40 || used83+raw.size()>bytes83 || raw.size()%256)
+                throw std::runtime_error("G83 incompatible matrix");
+            if(!raw83){
+                GLIMMER_CUDA_CHECK(cudaSetDevice(0));
+                // G84. Only the repeatedly accessed activation and panel range
+                // uses a normal HIP allocation. Keep target weights paged.
+                allocs_dev0_.reserve(allocs_dev0_.size()+1);
+                void* block=nullptr;
+                if(!draft93.reserve(0,cut93,4u<<20) ||
+                    !draft93.map_range(0,draft93.chunks(),[](){return uint64_t(0);}))
+                    throw std::runtime_error("G93 draft pages");
+                GLIMMER_CUDA_CHECK(cudaMalloc(&block,tail93));
+                allocs_dev0_.push_back(block);
+                draft84=draft93.base();hot93=static_cast<uint8_t*>(block);
+                pinned_w.reserve(pinned_w.size()+1);
+                GLIMMER_CUDA_CHECK(cudaHostAlloc(&raw83,bytes83,cudaHostAllocDefault));
+                pinned_w.push_back(raw83);
+                vram_bytes[0]+=draft93.mapped_bytes()+tail93;
+            }
+            std::memcpy(static_cast<uint8_t*>(raw83)+used83,raw.data(),raw.size());
+            if((used83<cut93 && used83+raw.size()>cut93) || used83+raw.size()>cut93+tail93 ||
+               (mats83==12 && used83!=cut93))throw std::runtime_error("G93 draft layout");
+            m.d_ptr=used83<cut93?draft84+used83:hot93+(used83-cut93);
+            used83+=raw.size();
+            ++mats83;
+            return m;
+        }
+        if (host_kind && dev==0 && num_gpus==1) {
+            auto& used=host_kind==1?dn_host:df_host;
+            auto env=std::getenv(host_kind==1?"GLIMMER_HOST_DN_MIB":"GLIMMER_HOST_DF_MIB");
+            int budget=env?std::atoi(env):0;
+            const bool high105=host_kind==1 && std::getenv("GLIMMER_LAB_43") &&
+                std::atoi(std::getenv("GLIMMER_LAB_43"))==1 && std::getenv("GLIMMER_DN_LAYERS") &&
+                std::atoi(std::getenv("GLIMMER_DN_LAYERS"))==43 && budget==2130 && !df_host;
+            const size_t bound105=high105?2232422400ull:1900ull*1048576;
+            if (budget>0 && budget<=(high105?2130:1800) && used<size_t(budget)*1048576 && dn_host+df_host+raw.size()<=bound105) {
+                GLIMMER_CUDA_CHECK(cudaSetDevice(dev));
+                pinned_w.reserve(pinned_w.size()+1);
+                void *h=nullptr,*d=nullptr;
+                GLIMMER_CUDA_CHECK(cudaHostAlloc(&h,raw.size(),cudaHostAllocMapped));
+                pinned_w.push_back(h);
+                std::memcpy(h,raw.data(),raw.size());
+                GLIMMER_CUDA_CHECK(cudaHostGetDevicePointer(&d,h,0));
+                if(!d)throw std::runtime_error("mapped weights unavailable");
+                if(host_kind==1)dn_source[dn_index]=h;
+                used+=raw.size();
+                m.owns_mem=false;m.d_ptr=d;
+                fprintf(stderr,"[G65] mapped target=%zu draft=%zu\n",dn_host,df_host);
+                return m;
+            }
+        }
+        const char* env70=std::getenv("GLIMMER_WEIGHT_PAGE_MIB");
+        const int limit70=env70?std::atoi(env70):512;
+        if(!std::getenv("GLIMMER_OVERLAY") && num_gpus==1 && dev==0 && limit70>=16 && raw.size()>=size_t(limit70)*1048576){
+            if(!std::getenv("GLIMMER_IQ_REPACK") || std::atoi(std::getenv("GLIMMER_IQ_REPACK"))!=0)
+                throw std::runtime_error("G71 requires disabled IQ repack");
+            int kb=2048;
+            if(auto val=std::getenv("GLIMMER_PAGE_KIB"))kb=std::clamp(std::atoi(val),64,16384);
+            GLIMMER_CUDA_CHECK(cudaSetDevice(dev));
+            strata::nemochonk::NcVmmRange region;
+            if(!region.reserve(dev,raw.size(),size_t(kb)*1024) || !region.map_range(0,region.chunks(),[](){return uint64_t(0);}))
+                throw std::runtime_error("G70 weight mapping failed");
+            GLIMMER_CUDA_CHECK(cudaMemcpy(region.base(),raw.data(),raw.size(),cudaMemcpyHostToDevice));
+            m.d_ptr=region.base();
+            m.owns_mem=true; // exclusive full contiguous matrix, can stripe in place
+            vram_bytes[dev]+=region.mapped_bytes();paged70+=region.mapped_bytes();
+            fprintf(stderr,"[G70] mapped=%zu pages=%lld granularity=%llu\n",paged70,(long long)region.chunks(),(unsigned long long)region.granularity());
+            pages70.emplace_back(std::move(region));
+            return m;
+        }
         m.d_ptr = gpu_alloc_upload(dev, raw.data(), raw.size());
         return m;
     }
@@ -442,7 +567,16 @@ public:
         if (cpu_groups <= 0) {
             lw.wffn_gate = load_mat(gm, g_name, dev, n_embd, n_ff);
             lw.wffn_up   = load_mat(gm, u_name, dev, n_embd, n_ff);
+            dn_index=layer_idx;
+            // Distribute the transfers across the forward pass.
+            int spread=std::getenv("GLIMMER_DN_LAYERS")?std::atoi(std::getenv("GLIMMER_DN_LAYERS")):0;
+            // Evenly spaced transfers in the 51 layers supporting packed down.
+            host_kind=(spread>0 && spread<=51) ? int(layer_idx<51 &&
+                   (layer_idx+1)*spread/51>layer_idx*spread/51) :
+                (layer_idx>=0 && layer_idx<52 && (layer_idx%2==1 ||
+                 (std::getenv("GLIMMER_HOST_DENSE") && layer_idx%4==0)))?1:0;
             lw.wffn_down = load_mat(gm, d_name, dev, n_ff, n_embd);
+            host_kind=0;
             lw.host_ffn = HostFfnLayer{};
             return;
         }
@@ -786,6 +920,29 @@ public:
         const int q_dim = cfg.n_head * cfg.head_dim;
         const int kv_dim = cfg.n_kv * cfg.head_dim;
         const size_t max_pack_elems = static_cast<size_t>(cfg.n_ff) * static_cast<size_t>(cfg.n_embd);
+        auto load_heads68=[&](){
+        output_norm = load_vec(gm, "output_norm.weight", tail_dev);
+        const char* out_name = gm.find_tensor("output.weight") ? "output.weight" : "token_embd.weight";
+        output_weight = load_mat(gm, out_name, tail_dev, cfg.n_embd, cfg.vocab_size, true, max_pack_elems,
+                                 opts.pack_q4k_sm70, opts.tiles70_sm70);
+
+        if (!draft_gguf.empty()) {
+            const int chosen_draft_dev = pick_draft_device(draft_gguf, gm, tail_dev, opts.host_selector);
+            if (chosen_draft_dev != tail_dev) {
+                output_weight_draft = load_mat(gm, out_name, chosen_draft_dev, cfg.n_embd, cfg.vocab_size,
+                                               true, max_pack_elems, opts.pack_q4k_sm70, opts.tiles70_sm70);
+            } else {
+                output_weight_draft = output_weight;
+                output_weight_draft.owns_mem = false;
+            }
+            load_draft(draft_gguf, chosen_draft_dev, opts.host_selector, max_pack_elems,
+                       opts.pack_q4k_sm70, opts.tiles70_sm70);
+        }
+        };
+        if(num_gpus==1){
+            load_heads68();
+            fprintf(stderr,"[G68] head+draft first, shared=%zu\n",output_weight.bytes);
+        }
         for (int l = 0; l < cfg.n_layers; ++l) {
             const int dev = (l < split_layer) ? 0 : 1;
             auto& lw = layers[l];
@@ -809,23 +966,7 @@ public:
             load_ffn_sliced(gm, l, dev, cfg.n_embd, cfg.n_ff, cpu_grp, lw);
         }
 
-        output_norm = load_vec(gm, "output_norm.weight", tail_dev);
-        const char* out_name = gm.find_tensor("output.weight") ? "output.weight" : "token_embd.weight";
-        output_weight = load_mat(gm, out_name, tail_dev, cfg.n_embd, cfg.vocab_size, true, max_pack_elems,
-                                 opts.pack_q4k_sm70, opts.tiles70_sm70);
-
-        if (!draft_gguf.empty()) {
-            const int chosen_draft_dev = pick_draft_device(draft_gguf, gm, tail_dev, opts.host_selector);
-            if (chosen_draft_dev != tail_dev) {
-                output_weight_draft = load_mat(gm, out_name, chosen_draft_dev, cfg.n_embd, cfg.vocab_size,
-                                               true, max_pack_elems, opts.pack_q4k_sm70, opts.tiles70_sm70);
-            } else {
-                output_weight_draft = output_weight;
-                output_weight_draft.owns_mem = false;
-            }
-            load_draft(draft_gguf, chosen_draft_dev, opts.host_selector, max_pack_elems,
-                       opts.pack_q4k_sm70, opts.tiles70_sm70);
-        }
+        if(num_gpus!=1)load_heads68();
     }
 
     int pick_draft_device(const std::string& draft_gguf, const GgufReader& gm, int tail_dev,
@@ -929,12 +1070,14 @@ public:
                                          true, max_pack_elems, pack_q4k_on, tiles70_on);
             dl.wo             = load_mat(dm, p + "attn_output.weight", dev, dq_dim, df_cfg.n_embd,
                                          true, max_pack_elems, pack_q4k_on, tiles70_on);
+            host_kind=2;
             dl.wffn_gate      = load_mat(dm, p + "ffn_gate.weight", dev, df_cfg.n_embd, df_cfg.n_ff,
                                          true, max_pack_elems, pack_q4k_on, tiles70_on);
             dl.wffn_up        = load_mat(dm, p + "ffn_up.weight", dev, df_cfg.n_embd, df_cfg.n_ff,
                                          true, max_pack_elems, pack_q4k_on, tiles70_on);
             dl.wffn_down      = load_mat(dm, p + "ffn_down.weight", dev, df_cfg.n_ff, df_cfg.n_embd,
                                          true, max_pack_elems, pack_q4k_on, tiles70_on);
+            host_kind=0;
             dl.attn_conv_base = load_vec(dm, p + "attn_conv_base", dev);
             dl.attn_conv_proj = load_mat(dm, p + "attn_conv_proj.weight", dev, df_cfg.n_embd, 1664,
                                          true, max_pack_elems, pack_q4k_on, tiles70_on);
