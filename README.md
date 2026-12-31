@@ -8,6 +8,19 @@ and kernel work for AMD RDNA4. The newer Strata v0.2.47 is not included;
 a port and fresh regression tests may follow. The upstream README is
 preserved below. Its official downloads do not contain this fork's engine.
 
+## Featured release: G55/W58 — Muse Glimmer IQ3_S
+
+[**G55/W58 source release**](https://github.com/ugthiago/Strata-RX-9070-XT-Muse-Glimmer-1.5/releases/tag/g55-w58-rdna4-preview) |
+[**G237 Lab-Light source release**](https://github.com/ugthiago/Strata-RX-9070-XT-Muse-Glimmer-1.5/releases/tag/g237-rdna4-lab-light-preview)
+
+G55 is the engine behind the latest IQ3_S session; W58 is its 5,760-token
+prefill tuning profile. On RX 9070 XT, 132 completed requests spanned
+6.6K–265.9K context: **3,028 tok/s cold prefill, 110.25 tok/s overall
+decode median, 79.55 prose/reasoning and 127.9 tool/mixed**. At 262.5K,
+with no cache reuse, prefill was 1,734.1 tok/s and decode was 66.8 tok/s.
+See the graphs below. The G55/W58 release pins its exact retained source
+lineage; the default branch contains the separate G237 IQ3_XXS engine.
+
 ## Observed local performance (not a universal benchmark)
 
 Hardware: AMD Radeon RX 9070 XT 16 GB (gfx1201), Intel Core i5-12400F,
